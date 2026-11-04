@@ -55,15 +55,32 @@ exports.start = (cb) => {
           text += ` | [App](${settings.appUrl})`
         }
 
-        if (input.shortFile) {
+        if (input.shortFile && !fs.existsSync(input.shortFile)) {
+          // the GIF is gone (e.g. service restarted), send the link as text so the notice is not lost
+          text += ` | [Video](${input.videoUrl})`
+
+          telegram.sendMessage(input.telegramRecipients, text, (err) => {
+            if (!err) {
+              input.step++
+              log.debug(`[queue/notify] ${input.id} telegramed message (short file missing) ${input.telegramRecipients.join(',')} after ${+new Date() - input.startedAt}ms`)
+            } else {
+              log.warn(`[queue/notify] ${input.id} telegram error: ${err.message || err}`)
+            }
+
+            cb(err)
+          })
+        } else if (input.shortFile) {
           text += ` | [Video](${input.videoUrl})`
 
           telegram.sendAnimation(input.telegramRecipients, input.shortFile, input.shortKey, text, (err) => {
-            fs.rm(input.shortFile, () => {})
-
             if (!err) {
+              // keep the GIF until it is sent, a failed attempt is retried with the same file
+              fs.rm(input.shortFile, () => {})
               input.step++
               log.debug(`[queue/notify] ${input.id} telegramed short ${input.telegramRecipients.join(',')} after ${+new Date() - input.startedAt}ms`)
+            } else {
+              // log the real Telegram error instead of a generic "no connection"
+              log.warn(`[queue/notify] ${input.id} telegram error: ${err.message || err}`)
             }
 
             cb(err)
@@ -132,8 +149,10 @@ exports.start = (cb) => {
         })
       }
     ], (err) => {
-      if (err === true || input.step === 1) {
+      if (err === true) {
         log.warn(`[queue/notify] ${input.id} stalled: no connection`)
+      } else if (err && input.step === 1) {
+        // Telegram error already logged above, the queue retries it
       } else if (err) {
         log.error(`[queue/notify] ${input.id} failed: ${err}`)
         q.cancel(input.id)
