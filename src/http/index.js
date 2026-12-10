@@ -1,4 +1,6 @@
+const auth = require('./auth')
 const controllers = require('./controllers')
+const log = require('../log')
 
 const compression = require('compression')
 const express = require('express')
@@ -24,6 +26,12 @@ exports.start = (cb) => {
   app.set('trust proxy', 1)
   app.set('views', path.join(__dirname, './views'))
   app.set('view engine', 'hjs')
+  // login and same-origin check go first, nothing is served without them
+  if (!auth.isConfigured()) {
+    log.warn('[http] ADMIN_PASSWORD is missing or shorter than 8 characters, the admin panel stays locked')
+  }
+  app.use(auth.fromEnv())
+  app.use(auth.sameOrigin)
   app.use(express.urlencoded({ extended: true }))
   app.use(compression({ threshold: 100 }))
 
@@ -38,7 +46,8 @@ exports.start = (cb) => {
   app.get('/archive', controllers.archive)
   app.get('/log', controllers.log)
   app.get('/stream', controllers.stream)
-  app.get('/upgrade', controllers.upgrade)
+  // upgrade runs a script as root, so it needs a POST instead of a link anyone could be tricked into opening
+  app.post('/upgrade', controllers.upgrade)
   app.use('/', express.static(assetsDir, staticParams))
   app.all('/', controllers.home)
   app.use(controllers.response)

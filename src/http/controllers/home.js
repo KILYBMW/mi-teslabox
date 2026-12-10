@@ -1,7 +1,6 @@
 const config = require('../../config')
 const controllers = require('./')
 const usb = require('../../usb')
-const package = require('../../../package.json')
 
 const _ = require('lodash')
 
@@ -80,7 +79,6 @@ module.exports = (req, res, next) => {
     streamAnglesRight: streamAngles.includes('right'),
     streamAnglesBack: streamAngles.includes('back'),
     streamAnglesLeft: streamAngles.includes('left'),
-    version: package.version,
     isUpgrade: process.env.NODE_ENV === 'production',
     time: controllers.formatDate(),
     userIp: req.ip,

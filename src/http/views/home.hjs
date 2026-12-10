@@ -143,12 +143,13 @@
         <button type="submit" class="btn btn-primary">Update</button>
       </div>
       <div class="my-3">
-        <a href="/log">Log</a> &bull; <a href="https://github.com/KILYBMW/mi-teslabox" target="_blank">v{{version}}</a> {{#isUpgrade}}<a href="/upgrade" target="upgrade">[Upgrade]</a> {{/isUpgrade}}&bull; {{time}} &bull; {{userIp}} &bull; {{userAgent}}</small>
+        <a href="/log">Log</a> {{#isUpgrade}}&bull; <button type="submit" formaction="/upgrade" formmethod="post" formtarget="upgrade" class="btn btn-link p-0 align-baseline" id="upgrade">[Upgrade]</button> {{/isUpgrade}}&bull; {{time}} &bull; {{userIp}} &bull; {{userAgent}}</small>
       </div>
       <iframe name="upgrade" class="d-none" width="1" height="1"></iframe>
       <script>
-      const element = document.querySelector('a[target="upgrade"]')
-      element.addEventListener('click', (event) => {
+      // the Upgrade button only exists in production
+      const element = document.querySelector('#upgrade')
+      if (element) element.addEventListener('click', (event) => {
         if (confirm('Are you sure? This will need 2 minutes and will start over')) {
           event.target.innerHTML = '[<i class="bi bi-arrow-repeat"></i> Upgrading...]'
           setTimeout(() => {

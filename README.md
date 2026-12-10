@@ -181,6 +181,10 @@ Note: email notifications relied on Amazon SES and are **not** available in this
       # To enable telegram notification, enter this
       Environment="TELEGRAM_ACCESS_TOKEN=***"
 
+      # Login of the web admin panel. ADMIN_PASSWORD is required: without it the panel stays locked
+      Environment="ADMIN_USER=admin"
+      Environment="ADMIN_PASSWORD=***"
+
       # If your run other projects using port 80, change the following port number to avoid conflict
       Environment="ADMIN_PORT=80"
 
@@ -193,6 +197,14 @@ Note: email notifications relied on Amazon SES and are **not** available in this
       [Install]
       WantedBy=multi-user.target
       ```
+
+    - Web admin login: there is no default password, you choose it here, and this file is the only place where it can be changed
+      - Use at least 8 characters. A long random one is best, for example the output of ```openssl rand -hex 12```
+      - Avoid ```"```, ```\``` and ```%``` in the password, systemd treats them specially inside the service file
+      - ```ADMIN_USER``` is optional (default: admin)
+      - To change the user or the password later, edit the file, then run ```systemctl daemon-reload``` and ```systemctl restart teslabox```
+      - The panel asks for this user and password in your browser. After 5 wrong attempts from the same address it is blocked for 5 minutes. The login travels unencrypted over plain HTTP, so open the panel through Tailscale (encrypted) or a network you trust
+      - Upgrading a box installed before this login existed: add the two ```ADMIN_``` lines to ```/lib/systemd/system/teslabox.service``` and run ```systemctl daemon-reload``` and ```systemctl restart teslabox``` first (they do nothing on the old version), and only then press Upgrade in the panel. If you forget, the panel shows a "locked" message after the upgrade; add the lines and restart, the rest of TeslaBox keeps working meanwhile
 
     - Install the service to start at every boot as follows:
 
@@ -216,7 +228,7 @@ Note: email notifications relied on Amazon SES and are **not** available in this
 1. Connect (or Re-connect) TeslaBox to your computer via USB cable and wait for it to appear as drive
 2. Create an empty ```TeslaCam``` under the root folder of the drive
 3. Make sure TeslaBox is connected to your home network via ethernet cable or home WiFi
-4. Browse to the hostname you have setup to change these settings if needed:
+4. Browse to the hostname you have setup (your browser asks for the ```ADMIN_USER``` and ```ADMIN_PASSWORD``` from the service file) to change these settings if needed:
 
     - Car name (associates with each upload and notification. Default: My Tesla). Only letters, numbers, spaces and `. ( ) -` are kept (up to 40 characters); anything else is removed and `_` becomes a space
     - Log level (log verbosity. Default: Warn)
